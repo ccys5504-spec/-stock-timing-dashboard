@@ -18,3 +18,9 @@ venv/
 .DS_Store
 Thumbs.db
 data/pit_cache/
+
+# 자동매매 봇: 키가 들어가는 설정과 상태/기록은 절대 올리지 않는다
+trading_config.toml
+data/trading_state.json
+data/trading_log.jsonl
+data/STOP_TRADING
