@@ -39,6 +39,9 @@ jump_confirm_ratio = 0.20           # 시세가 한 번에 이 비율 넘게 튀
 [rule]
 stop_loss = 0.03                    # 매입가 대비 -3%에서 매도
 milestones = [0.05, 0.10, 0.20]     # 고점이 +5%/+10%/+20%를 넘으면 그 가격이 새 매도선
+# 수익 우선 대안(scripts/exit_rule_optimize.py 결과, README 참고): 넓은 손절 하나만 두고 길게 보유
+#   stop_loss = 0.25
+#   milestones = []
 
 # ── 8) 증권사 키 (kiwoom_mock / kiwoom_real을 쓸 때만) ───────────────────
 # 키움 REST API 포털(openapi.kiwoom.com)에서 발급받고, 사용할 PC의 IP를 등록해야 합니다.
