@@ -24,3 +24,5 @@ trading_config.toml
 data/trading_state.json
 data/trading_log.jsonl
 data/STOP_TRADING
+
+data/briefing_preview.html
