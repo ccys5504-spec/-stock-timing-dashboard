@@ -69,6 +69,11 @@ def run_check(now: dt.datetime | None = None, env=None, collect_fn=collect) -> i
         import re
         ok = all(re.fullmatch(r"[^@\s,;]+@[^@\s,;]+\.[^@\s,;]+", a.strip()) for a in re.split(r"[,;]", to) if a.strip())
         print(f"받는 주소 형식: 올바른 이메일 모양={ok}, 주소 개수={len([a for a in re.split(r'[,;]', to) if a.strip()])}, 공백·줄바꿈 포함={to != to.strip() or chr(10) in to}")
+    gid = str(env.get("STOCK_TIMING_GIST_ID") or "")
+    gtok = str(env.get("STOCK_TIMING_GITHUB_TOKEN") or "")
+    if gid or gtok:  # 값은 찍지 않고 모양만: Gist ID는 영숫자 20~40자, 토큰은 종류(접두어)와 길이
+        kind = next((k for k in ("github_pat_", "ghp_", "gho_", "ghs_") if gtok.startswith(k)), "알 수 없음")
+        print(f"Gist 설정 형식: ID {len(gid)}자(영숫자만={gid.isalnum()}), 토큰 종류={kind}, 토큰 {len(gtok)}자, 공백 포함={gid != gid.strip() or gtok != gtok.strip()}")
     now = now or dt.datetime.now(KST)
     print(f"오늘 휴장 여부: {market_closed_reason(now.date()) or '아님'}")
     try:
