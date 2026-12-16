@@ -57,6 +57,12 @@ def run_check(now: dt.datetime | None = None, env=None, collect_fn=collect) -> i
     env = os.environ if env is None else env
     names = ("BRIEFING_SMTP_USER", "BRIEFING_SMTP_PASSWORD", "BRIEFING_TO", "STOCK_TIMING_GITHUB_TOKEN", "STOCK_TIMING_GIST_ID")
     print("환경변수: " + ", ".join(f"{n}={'있음' if env.get(n) else '없음'}" for n in names))
+    pw = "".join(str(env.get("BRIEFING_SMTP_PASSWORD") or "").split())
+    if pw:  # 값 자체는 찍지 않고 형식만 알려준다(Gmail 앱 비밀번호는 영문 소문자 16자)
+        print(f"비밀번호 형식: 공백 제거 후 {len(pw)}자, 영문 소문자만={pw.isalpha() and pw.islower()}, ASCII={pw.isascii()}")
+    user = str(env.get("BRIEFING_SMTP_USER") or "")
+    if user:
+        print(f"보내는 주소 형식: gmail.com 주소={user.strip().lower().endswith('@gmail.com')}, 공백 포함={user != user.strip() or ' ' in user}")
     now = now or dt.datetime.now(KST)
     print(f"오늘 휴장 여부: {market_closed_reason(now.date()) or '아님'}")
     try:
