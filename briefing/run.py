@@ -44,7 +44,7 @@ def run_send(force: bool, now: dt.datetime | None = None, env=None, collect_fn=c
         data = collect_fn(now=now)
         sender(cfg, build_subject(data), render_text(data), render_html(data))
     except Exception as e:  # noqa: BLE001
-        print(f"발송 실패: {type(e).__name__} (자세한 내용은 공개 로그에 남기지 않습니다. 같은 환경에서 --preview로 확인하세요.)")
+        print(f"발송 실패: {type(e).__name__}, 단계={getattr(e, 'stage', '수집/작성')} (자세한 내용은 공개 로그에 남기지 않습니다. 같은 환경에서 --preview로 확인하세요.)")
         return 1
     m = data["mood"]
     print(f"발송 완료 (간밤 분위기: {m['label'] if m else '산출 불가'}, 보유종목 {len(data['holdings'])}개 반영, 구역 오류 {len(data['errors'])}건)")

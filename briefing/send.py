@@ -60,10 +60,37 @@ def build_message(cfg: MailConfig, subject: str, text: str, html: str) -> EmailM
 
 def send_email(cfg: MailConfig, subject: str, text: str, html: str, smtp_factory=None) -> None:
     msg = build_message(cfg, subject, text, html)
-    factory = smtp_factory or (lambda: smtplib.SMTP_SSL(SMTP_HOST, SMTP_PORT, timeout=30, context=ssl.create_default_context()))
-    with factory() as smtp:
-        smtp.login(cfg.user, cfg.password)
-        smtp.send_message(msg)
+    factories = [smtp_factory] if smtp_factory else [_connect_ssl, _connect_starttls]
+    last: Exception | None = None
+    for factory in factories:
+        stage = "연결"
+        try:
+            with factory() as smtp:
+                stage = "로그인"
+                smtp.login(cfg.user, cfg.password)
+                stage = "전송"
+                smtp.send_message(msg)
+            return
+        except smtplib.SMTPAuthenticationError as e:  # 비밀번호 문제는 다른 포트로 바꿔도 같다
+            e.stage = stage  # type: ignore[attr-defined]
+            raise
+        except Exception as e:  # noqa: BLE001 — 연결 계열 오류는 다음 방식(587 STARTTLS)으로 한 번 더 시도
+            e.stage = stage  # type: ignore[attr-defined]
+            last = e
+    assert last is not None
+    raise last
+
+
+def _connect_ssl() -> smtplib.SMTP:
+    return smtplib.SMTP_SSL(SMTP_HOST, SMTP_PORT, timeout=30, context=ssl.create_default_context())
+
+
+def _connect_starttls() -> smtplib.SMTP:
+    s = smtplib.SMTP(SMTP_HOST, 587, timeout=30)
+    s.ehlo()
+    s.starttls(context=ssl.create_default_context())
+    s.ehlo()
+    return s
 
 
 def market_closed_reason(day: dt.date) -> str | None:
