@@ -59,7 +59,8 @@ def run_check(now: dt.datetime | None = None, env=None, collect_fn=collect) -> i
     print("환경변수: " + ", ".join(f"{n}={'있음' if env.get(n) else '없음'}" for n in names))
     pw = "".join(str(env.get("BRIEFING_SMTP_PASSWORD") or "").split())
     if pw:  # 값 자체는 찍지 않고 형식만 알려준다(Gmail 앱 비밀번호는 영문 소문자 16자)
-        print(f"비밀번호 형식: 공백 제거 후 {len(pw)}자, 영문 소문자만={pw.isalpha() and pw.islower()}, ASCII={pw.isascii()}")
+        print(f"비밀번호 형식: 공백 제거 후 {len(pw)}자, 영문 소문자만={pw.isalpha() and pw.islower()}, ASCII={pw.isascii()}, "
+              f"구성: 소문자 {sum(c.islower() for c in pw)}·대문자 {sum(c.isupper() for c in pw)}·숫자 {sum(c.isdigit() for c in pw)}·기타 {sum(not c.isalnum() for c in pw)}")
     user = str(env.get("BRIEFING_SMTP_USER") or "")
     if user:
         print(f"보내는 주소 형식: gmail.com 주소={user.strip().lower().endswith('@gmail.com')}, 공백 포함={user != user.strip() or ' ' in user}")
