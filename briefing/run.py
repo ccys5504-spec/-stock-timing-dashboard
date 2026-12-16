@@ -64,6 +64,11 @@ def run_check(now: dt.datetime | None = None, env=None, collect_fn=collect) -> i
     user = str(env.get("BRIEFING_SMTP_USER") or "")
     if user:
         print(f"보내는 주소 형식: gmail.com 주소={user.strip().lower().endswith('@gmail.com')}, 공백 포함={user != user.strip() or ' ' in user}")
+    to = str(env.get("BRIEFING_TO") or "")
+    if to:
+        import re
+        ok = all(re.fullmatch(r"[^@\s,;]+@[^@\s,;]+\.[^@\s,;]+", a.strip()) for a in re.split(r"[,;]", to) if a.strip())
+        print(f"받는 주소 형식: 올바른 이메일 모양={ok}, 주소 개수={len([a for a in re.split(r'[,;]', to) if a.strip()])}, 공백·줄바꿈 포함={to != to.strip() or chr(10) in to}")
     now = now or dt.datetime.now(KST)
     print(f"오늘 휴장 여부: {market_closed_reason(now.date()) or '아님'}")
     try:
