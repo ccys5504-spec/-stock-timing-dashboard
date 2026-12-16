@@ -13,5 +13,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 os.environ["STOCK_TIMING_SECRETS_PATH"] = str(ROOT / "tests" / "_no_such_secrets.toml")
+# 사용자의 셸에 Gist 환경변수가 있어도 테스트가 진짜 Gist에 닿지 않게 한다
+for _name in ("STOCK_TIMING_GITHUB_TOKEN", "STOCK_TIMING_GIST_ID"):
+    os.environ.pop(_name, None)
 
 import _pyarrow_compat  # noqa: E402,F401

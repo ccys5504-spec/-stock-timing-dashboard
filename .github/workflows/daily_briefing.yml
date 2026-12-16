@@ -1,0 +1,55 @@
+# 매일(월~금) 아침 일일 시장 브리핑 메일을 보낸다. 코드: briefing/ , 설명: README "일일 브리핑".
+#
+# ⚠️ 이 저장소는 공개라서 Actions 로그와 업로드 파일을 누구나 볼 수 있다. 그래서
+#   - 로그에는 본문·보유종목·주소를 찍지 않는다(briefing/run.py가 개수와 변수 이름만 출력).
+#   - 결과 파일을 artifact로 올리지 않는다.
+#   - 메일 계정·받는 주소·Gist 접근 정보는 전부 저장소 Secrets에서만 받는다(아래 env).
+#
+# GitHub의 예약 실행은 몇 분~수십 분 늦어질 수 있다(특히 정각 부근). 그래서 한국 시각 08:10(UTC 23:10)에 시작해
+# 08:30 무렵에 도착하도록 맞췄다. 실제 도착 시각을 보고 조정할 것.
+name: 일일 브리핑 메일
+
+on:
+  schedule:
+    - cron: "10 23 * * 0-4"   # UTC 일~목 23:10 = 한국 월~금 08:10
+  workflow_dispatch:
+    inputs:
+      send:
+        description: "true면 실제로 메일을 보냄. false(기본)면 점검만 하고 메일은 보내지 않음"
+        type: boolean
+        default: false
+      force:
+        description: "휴장일이어도 보냄(send=true일 때)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  briefing:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-briefing.txt
+      - run: pip install -r requirements-briefing.txt
+      - name: 브리핑 실행
+        env:
+          BRIEFING_SMTP_USER: ${{ secrets.BRIEFING_SMTP_USER }}
+          BRIEFING_SMTP_PASSWORD: ${{ secrets.BRIEFING_SMTP_PASSWORD }}
+          BRIEFING_TO: ${{ secrets.BRIEFING_TO }}
+          STOCK_TIMING_GITHUB_TOKEN: ${{ secrets.STOCK_TIMING_GITHUB_TOKEN }}
+          STOCK_TIMING_GIST_ID: ${{ secrets.STOCK_TIMING_GIST_ID }}
+          SEND: ${{ github.event_name == 'schedule' || inputs.send }}
+          FORCE: ${{ inputs.force }}
+        run: |
+          if [ "$SEND" = "true" ]; then
+            if [ "$FORCE" = "true" ]; then python -m briefing.run --send --force; else python -m briefing.run --send; fi
+          else
+            python -m briefing.run --check
+          fi

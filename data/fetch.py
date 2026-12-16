@@ -61,6 +61,12 @@ def _gist_config() -> tuple[str, str] | None:
     gist_id = secrets.get("GIST_ID")
     if token and gist_id:
         return token, gist_id
+    # 시크릿 파일이 없는 환경(예: GitHub Actions의 일일 브리핑)을 위해 환경변수도 본다.
+    # 이름을 GITHUB_TOKEN으로 쓰지 않는 이유: Actions가 같은 이름의 자동 토큰을 예약해 두고 있어 헷갈린다.
+    token = os.environ.get("STOCK_TIMING_GITHUB_TOKEN")
+    gist_id = os.environ.get("STOCK_TIMING_GIST_ID")
+    if token and gist_id:
+        return token, gist_id
     return None
 
 

@@ -221,9 +221,28 @@ python scripts/portfolio_pit_ablation.py 100 15   # 구성요소별 기여도
 
 ## ☀️ 일일 브리핑 (2026-12-16 추가, `python -m briefing.run --preview`)
 
-오전 8시 30분 메일용 브리핑의 본문을 만드는 모듈입니다(`briefing/`). **아직 메일 발송은 연결하지 않았고** 미리보기(화면 텍스트 +
-`data/briefing_preview.html`)만 됩니다. 구성: 한 줄 요약(간밤 해외 지표 분위기) / 간밤 미국 증시·반도체지수·VIX / 미국 선물 /
+오전 8시 30분 무렵 도착하는 메일용 브리핑입니다(`briefing/`). 구성: 한 줄 요약(간밤 해외 지표 분위기) / 간밤 미국 증시·반도체지수·VIX / 미국 선물 /
 환율·금리·원자재 / 어제 한국장 / 오늘 체크(옵션 만기일 등 날짜로 아는 일정 + 일정 관련 기사) / 내 보유종목(매도 규칙 상태, 50·200일선 상태, 관련 기사) / 헤드라인.
+
+**자동 발송: GitHub Actions** (`.github/workflows/daily_briefing.yml`, PC가 꺼져 있어도 발송). 한국 시각 월~금 08:10에 시작하고(UTC 일~목 23:10),
+한국 공휴일·주말·5/1·12/31은 건너뜁니다. GitHub 예약 실행은 몇 분~수십 분 늦어질 수 있어서 08:30 무렵 도착을 목표로 08:10에 시작하게 했습니다 — 실제 도착 시각을 보고 조정하세요.
+
+설정(모두 사용자가 직접, 저장소 Settings → Secrets and variables → Actions → New repository secret 또는 `gh secret set 이름 --repo ccys5504-spec/-stock-timing-dashboard`로 값 붙여넣기):
+
+| Secret 이름 | 값 | 필수 |
+|---|---|---|
+| `BRIEFING_SMTP_USER` | 보내는 Gmail 주소 | 필수 |
+| `BRIEFING_SMTP_PASSWORD` | Gmail **앱 비밀번호** 16자리(구글 계정 → 보안 → 2단계 인증 켜기 → 앱 비밀번호. 계정 비밀번호가 아님) | 필수 |
+| `BRIEFING_TO` | 받는 주소(없으면 보내는 주소로 발송) | 선택 |
+| `STOCK_TIMING_GITHUB_TOKEN` | 보유종목이 든 Gist를 읽을 토큰(`.streamlit/secrets.toml`의 `GITHUB_TOKEN`과 같은 값) | 보유종목 표시용 |
+| `STOCK_TIMING_GIST_ID` | 그 Gist의 id(`GIST_ID`와 같은 값) | 보유종목 표시용 |
+
+시험: Actions 탭 → "일일 브리핑 메일" → Run workflow. `send`를 **끄고** 실행하면 메일 없이 점검만(설정 유무와 수집 성공 개수), **켜고** 실행하면 실제로 한 통 보냅니다.
+`python -m briefing.run --preview`는 이 PC에서 본문을 화면과 HTML로 미리 보는 용도입니다.
+
+**⚠️ 이 저장소는 공개라서 Actions 로그와 업로드 파일을 누구나 볼 수 있습니다.** 그래서 발송·점검 모드는 본문·보유종목·주소를 로그에 찍지 않고(개수와 변수 이름만),
+실패해도 예외 클래스 이름만 출력하며, 결과 파일을 artifact로 올리지 않습니다(테스트로 확인). 보유종목은 메일 본문에만 들어갑니다. 값이 없으면(Gist 정보 미설정 등) 그 구역만 비고 나머지는 정상 발송됩니다.
+**공개 저장소는 60일간 아무 활동(커밋 등)이 없으면 GitHub이 예약 실행을 자동으로 끕니다** — 메일이 갑자기 오지 않으면 Actions 탭에서 다시 켜세요. 발송이 실패하면 GitHub이 저장소 소유자에게 실패 알림 메일을 보냅니다.
 
 **"분위기" 한 줄은 과거 통계로 정했습니다** (`python scripts/overnight_study.py`, 2016~2026-12, 한국 날짜 D 기준 직전 미국 마감 값 사용):
 - 간밤 지표와 다음 날 코스피의 연동은 실제로 있었습니다: 상관 — 시초 갭 기준 S&P500 0.56, 나스닥 0.57, 반도체 0.60, VIX -0.45. 원/달러(전일)는 -0.12로 약해서 점수에서 뺐습니다.
