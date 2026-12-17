@@ -5,13 +5,16 @@
 #   - 결과 파일을 artifact로 올리지 않는다.
 #   - 메일 계정·받는 주소·Gist 접근 정보는 전부 저장소 Secrets에서만 받는다(아래 env).
 #
-# GitHub의 예약 실행은 몇 분~수십 분 늦어질 수 있다(특히 정각 부근). 그래서 한국 시각 08:10(UTC 23:10)에 시작해
-# 08:30 무렵에 도착하도록 맞췄다. 실제 도착 시각을 보고 조정할 것.
+# GitHub의 예약 실행은 늦어지거나 아예 누락될 수 있다(2026-12-17 첫 실행이 누락됨). 그래서
+#   - 한국 시각 08:07에 시작(08:30 무렵 도착 목표)하고, 예비로 08:37에도 한 번 더 시작한다.
+#   - 예비 실행은 "오늘 이미 예약 실행이 성공했는지" 확인해서, 성공했으면 아무것도 보내지 않는다(중복 발송 방지).
+#   실제 도착 시각을 보고 조정할 것.
 name: 일일 브리핑 메일
 
 on:
   schedule:
-    - cron: "10 23 * * 0-4"   # UTC 일~목 23:10 = 한국 월~금 08:10
+    - cron: "7 23 * * 0-4"    # UTC 일~목 23:07 = 한국 월~금 08:07
+    - cron: "37 23 * * 0-4"   # 예비: 한국 월~금 08:37(이미 보냈으면 건너뜀)
   workflow_dispatch:
     inputs:
       send:
@@ -25,20 +28,36 @@ on:
 
 permissions:
   contents: read
+  actions: read   # 오늘 이미 예약 실행이 성공했는지 조회(중복 발송 방지)
 
 jobs:
   briefing:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
+      - name: 오늘 이미 보냈는지 확인(예약 실행만)
+        id: dup
+        if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          today=$(TZ=Asia/Seoul date +%F)
+          start=$(date -u -d "$today 00:00 +09:00" +%Y-%m-%dT%H:%M:%SZ)
+          n=$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/daily_briefing.yml/runs" -f event=schedule -f status=success -f created=">=$start" -q .total_count || echo 0)
+          echo "오늘 이미 성공한 예약 실행: ${n}건"
+          if [ "${n:-0}" -gt 0 ]; then echo "skip=true" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/checkout@v4
+        if: steps.dup.outputs.skip != 'true'
       - uses: actions/setup-python@v5
+        if: steps.dup.outputs.skip != 'true'
         with:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: requirements-briefing.txt
       - run: pip install -r requirements-briefing.txt
+        if: steps.dup.outputs.skip != 'true'
       - name: 브리핑 실행
+        if: steps.dup.outputs.skip != 'true'
         env:
           BRIEFING_SMTP_USER: ${{ secrets.BRIEFING_SMTP_USER }}
           BRIEFING_SMTP_PASSWORD: ${{ secrets.BRIEFING_SMTP_PASSWORD }}
